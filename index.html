@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mario Runner Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Press Start 2P', cursive, Arial, sans-serif;
+        }
+        
+        body {
+            background: #f7f7f7;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #f7f7f7;
+            overflow: hidden;
+        }
+        
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 20px;
+            color: #535353;
+            z-index: 10;
+            display: none;
+        }
+        
+        #highscore-display {
+            position: absolute;
+            top: 50px;
+            right: 20px;
+            font-size: 20px;
+            color: #535353;
+            z-index: 10;
+            display: none;
+        }
+        
+        #coins-display {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            font-size: 20px;
+            color: #FFD700;
+            z-index: 10;
+            display: none;
+        }
+        
+        #level-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 20px;
+            color: #535353;
+            z-index: 10;
+            display: none;
+        }
+        
+        #powerup-display {
+            position: absolute;
+            top: 110px;
+            right: 20px;
+            font-size: 20px;
+            color: #FF0000;
+            z-index: 10;
+            display: none;
+        }
+        
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 20;
+            display: none;
+        }
+        
+        #game-over h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #535353;
+        }
+        
+        #game-over p {
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+        
+        #restart-btn {
+            padding: 10px 20px;
+            font-size: 18px;
+            background-color: #535353;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        
+        #restart-btn:hover {
+            background-color: #333;
+        }
+        
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #535353;
+            z-index: 30;
+        }
+        
+        #start-screen .error-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        #start-screen h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #535353;
+        }
+        
+        #start-screen p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.5;
+        }
+        
+        #start-screen .dino {
+            font-size: 72px;
+            margin-bottom: 30px;
+        }
+        
+        #pause-btn {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            font-size: 16px;
+            background-color: #535353;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 10;
+            display: none;
+        }
+        
+        #pause-btn:hover {
+            background-color: #333;
+        }
+        
+        .level-transition {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            color: #535353;
+            z-index: 15;
+            display: none;
+            animation: levelTransition 2s ease-in-out;
+        }
+        
+        @keyframes levelTransition {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .powerup-indicator {
+            position: absolute;
+            top: 140px;
+            right: 20px;
+            width: 30px;
+            height: 30px;
+            background-color: #FF0000;
+            border-radius: 50%;
+            z-index: 10;
+            display: none;
+            animation: pulse 1s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <div id="score-display">Score: 0</div>
+        <div id="highscore-display">High Score: 0</div>
+        <div id="coins-display">Coins: 0</div>
+        <div id="level-display">Level: Easy</div>
+        <div id="powerup-display">Powerup: None</div>
+        <div id="powerup-indicator" class="powerup-indicator"></div>
+        <button id="pause-btn">PAUSE</button>
+        
+        <div id="game-over">
+            <h2>Game Over!</h2>
+            <p>Your Score: <span id="final-score">0</span></p>
+            <p>Coins Collected: <span id="final-coins">0</span></p>
+            <p>High Score: <span id="final-highscore">0</span></p>
+            <button id="restart-btn">Play Again</button>
+        </div>
+        
+        <div id="start-screen">
+            <div class="error-icon">⚠️</div>
+            <h1>No Internet Connection</h1>
+            <p>Unable to connect to the internet</p>
+            <div class="dino">🦕</div>
+            <p>Press SPACE to start the game</p>
+        </div>
+        
+        <div id="level-transition" class="level-transition"></div>
+    </div>
+
+    <script>
+        // Game elements
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score-display');
+        const highscoreDisplay = document.getElementById('highscore-display');
+        const coinsDisplay = document.getElementById('coins-display');
+        const levelDisplay = document.getElementById('level-display');
+        const powerupDisplay = document.getElementById('powerup-display');
+        const powerupIndicator = document.getElementById('powerup-indicator');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const finalCoinsDisplay = document.getElementById('final-coins');
+        const finalHighscoreDisplay = document.getElementById('final-highscore');
+        const restartBtn = document.getElementById('restart-btn');
+        const startScreen = document.getElementById('start-screen');
+        const levelTransition = document.getElementById('level-transition');
+        const pauseBtn = document.getElementById('pause-btn');
+
+        // Set canvas size to window size
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        // Initial canvas resize
+        resizeCanvas();
+        
+        // Resize canvas when window size changes
+        window.addEventListener('resize', resizeCanvas);
+
+        // Game variables
+        let gameSpeed = 8; // Increased base speed
+        let score = 0;
+        let coins = 0;
+        let highScore = localStorage.getItem('marioHighScore') || 0;
+        let gameActive = false;
+        let gamePaused = false;
+        let frames = 0;
+        let groundPosition = 0;
+        let obstacleFrequency = 120; // frames between obstacles
+        let coinFrequency = 80; // frames between coins
+        let powerupFrequency = 300; // frames between powerups
+        let currentLevel = 'easy';
+        let lastLevel = null;
+        let dayNightTransition = 0; // For smooth transitions
+        let lastDayNightState = false; // Track last day/night state
+        let score100SoundPlayed = false; // Track if score 100 sound has been played
+        let scoreMultiplier = 1; // Score multiplier for faster scoring
+        let powerupActive = false;
+        let powerupType = null;
+        let powerupTimer = 0;
+        let powerupDuration = 300; // frames for powerup duration
+
+        // Update high score display
+        highscoreDisplay.textContent = `High Score: ${highScore}`;
+
+        // Difficulty thresholds based on score - increased Easy level speed
+        const difficultyLevels = [
+            { name: 'Easy', scoreThreshold: 0, speed: 8, frequency: 120, multiplier: 1 },
+            { name: 'Medium', scoreThreshold: 20, speed: 8, frequency: 90, multiplier: 1.5 },
+            { name: 'Hard', scoreThreshold: 50, speed: 10, frequency: 70, multiplier: 2 },
+            { name: 'Extreme', scoreThreshold: 100, speed: 14, frequency: 50, multiplier: 3 }
+        ];
+
+        // Ground level (percentage from top)
+        const groundLevel = 0.8;
+
+        // Background elements
+        let clouds = [];
+        let particles = [];
+        let stars = [];
+
+        // Initialize background elements
+        function initBackground() {
+            // Create clouds
+            clouds = [];
+            for (let i = 0; i < 5; i++) {
+                clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * (canvas.height * 0.4),
+                    width: 60 + Math.random() * 40,
+                    height: 30 + Math.random() * 20,
+                    speed: 0.2 + Math.random() * 0.3
+                });
+            }
+            
+            // Create stars
+            stars = [];
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * (canvas.height * 0.6),
+                    size: Math.random() * 2 + 1,
+                    brightness: Math.random(),
+                    twinkleSpeed: 0.01 + Math.random() * 0.02
+                });
+            }
+        }
+
+        // Create particle effect
+        function createParticle(x, y, color) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: -2 - Math.random() * 3,
+                vy: -1 - Math.random() * 2,
+                size: 2 + Math.random() * 3,
+                color: color || `hsl(${Math.random() * 60}, 100%, 50%)`,
+                life: 30 + Math.random() * 20
+            });
+        }
+
+        // Sound effects using Web Audio API
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(frequency, duration, type = 'sine') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        function playJumpSound() {
+            playSound(400, 0.1);
+            setTimeout(() => playSound(600, 0.1), 50);
+        }
+        
+        function playCoinSound() {
+            playSound(800, 0.1);
+            setTimeout(() => playSound(1000, 0.1), 50);
+        }
+        
+        function playGameOverSound() {
+            playSound(300, 0.2);
+            setTimeout(() => playSound(250, 0.2), 200);
+            setTimeout(() => playSound(200, 0.3), 400);
+        }
+        
+        function playScore100Sound() {
+            // Play a celebratory sound when reaching 100 points
+            playSound(523.25, 0.2); // C5
+            setTimeout(() => playSound(659.25, 0.2), 200); // E5
+            setTimeout(() => playSound(783.99, 0.4), 400); // G5
+        }
+        
+        function playPowerupSound() {
+            playSound(600, 0.1);
+            setTimeout(() => playSound(800, 0.1), 100);
+            setTimeout(() => playSound(1000, 0.2), 200);
+        }
+
+        // Mario character
+        const mario = {
+            x: 50,
+            y: 0, // Will be set based on canvas height
+            width: 50,
+            height: 70,
+            duckHeight: 30, // Lower ducking height
+            dy: 0,
+            jumpForce: 12, // Regular jump force
+            highJumpForce: 20, // High jump force
+            gravity: 0.6,
+            isJumping: false,
+            isDucking: false,
+            color: '#E52521', // Mario red
+            frame: 0, // Animation frame for running
+            frameCounter: 0, // Counter for animation speed
+            
+            // Initialize Mario's position based on canvas size
+            init() {
+                this.y = canvas.height * groundLevel - this.height;
+            },
+            
+            // Draw Mario
+            draw() {
+                if (this.isDucking) {
+                    this.drawDuckingMario();
+                } else {
+                    this.drawStandingMario();
+                }
+            },
+            
+            // Draw standing Mario
+            drawStandingMario() {
+                // Draw shoes
+                ctx.fillStyle = '#8B4513'; // Brown shoes
+                ctx.fillRect(this.x + 5, this.y + 60, 15, 10);
+                ctx.fillRect(this.x + 30, this.y + 60, 15, 10);
+                
+                // Draw legs (overalls)
+                ctx.fillStyle = '#0000FF'; // Blue overalls
+                ctx.fillRect(this.x + 10, this.y + 45, 12, 20);
+                ctx.fillRect(this.x + 28, this.y + 45, 12, 20);
+                
+                // Draw body (red shirt)
+                ctx.fillStyle = '#FF0000'; // Red shirt
+                ctx.fillRect(this.x + 5, this.y + 30, 40, 20);
+                
+                // Draw arms
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.fillRect(this.x - 5, this.y + 30, 10, 15);
+                ctx.fillRect(this.x + 45, this.y + 30, 10, 15);
+                
+                // Draw gloves
+                ctx.fillStyle = '#FFFFFF'; // White gloves
+                ctx.fillRect(this.x - 5, this.y + 40, 10, 10);
+                ctx.fillRect(this.x + 45, this.y + 40, 10, 10);
+                
+                // Draw overalls top
+                ctx.fillStyle = '#0000FF'; // Blue overalls
+                ctx.fillRect(this.x + 5, this.y + 40, 40, 10);
+                
+                // Draw head
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.fillRect(this.x + 10, this.y, 30, 30);
+                
+                // Draw hat
+                ctx.fillStyle = '#FF0000'; // Red hat
+                ctx.fillRect(this.x, this.y - 5, 50, 15);
+                
+                // Draw hat brim
+                ctx.fillStyle = '#FF0000'; // Red hat brim
+                ctx.fillRect(this.x - 5, this.y + 10, 60, 5);
+                
+                // Draw hat emblem (M)
+                ctx.fillStyle = '#FFFFFF'; // White M
+                ctx.font = '12px Arial';
+                ctx.fillText('M', this.x + 20, this.y + 5);
+                
+                // Draw mustache
+                ctx.fillStyle = '#000000'; // Black mustache
+                ctx.fillRect(this.x + 15, this.y + 20, 20, 3);
+                
+                // Draw eyes
+                ctx.fillStyle = '#000000'; // Black eyes
+                ctx.beginPath();
+                ctx.arc(this.x + 18, this.y + 15, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 32, this.y + 15, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw nose
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.beginPath();
+                ctx.arc(this.x + 25, this.y + 20, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw sideburns
+                ctx.fillStyle = '#8B4513'; // Brown hair
+                ctx.fillRect(this.x + 10, this.y + 10, 5, 15);
+                ctx.fillRect(this.x + 35, this.y + 10, 5, 15);
+                
+                // Draw buttons
+                ctx.fillStyle = '#FFFF00'; // Yellow buttons
+                ctx.beginPath();
+                ctx.arc(this.x + 15, this.y + 45, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 35, this.y + 45, 2, 0, Math.PI * 2);
+                ctx.fill();
+            },
+            
+            // Draw ducking Mario
+            drawDuckingMario() {
+                // Draw shoes (more spread out when ducking)
+                ctx.fillStyle = '#8B4513'; // Brown shoes
+                ctx.fillRect(this.x, this.y + 20, 15, 10);
+                ctx.fillRect(this.x + 35, this.y + 20, 15, 10);
+                
+                // Draw legs (bent when ducking)
+                ctx.fillStyle = '#0000FF'; // Blue overalls
+                ctx.fillRect(this.x + 5, this.y + 15, 10, 10);
+                ctx.fillRect(this.x + 35, this.y + 15, 10, 10);
+                
+                // Draw body (crouched)
+                ctx.fillStyle = '#FF0000'; // Red shirt
+                ctx.fillRect(this.x + 5, this.y + 5, 40, 15);
+                
+                // Draw arms (bent when ducking)
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.fillRect(this.x - 5, this.y + 10, 10, 10);
+                ctx.fillRect(this.x + 45, this.y + 10, 10, 10);
+                
+                // Draw gloves
+                ctx.fillStyle = '#FFFFFF'; // White gloves
+                ctx.fillRect(this.x - 5, this.y + 15, 10, 8);
+                ctx.fillRect(this.x + 45, this.y + 15, 10, 8);
+                
+                // Draw overalls top
+                ctx.fillStyle = '#0000FF'; // Blue overalls
+                ctx.fillRect(this.x + 5, this.y + 15, 40, 8);
+                
+                // Draw head (tilted forward when ducking)
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.fillRect(this.x + 10, this.y - 5, 30, 25);
+                
+                // Draw hat (tilted forward when ducking)
+                ctx.fillStyle = '#FF0000'; // Red hat
+                ctx.fillRect(this.x, this.y - 10, 50, 15);
+                
+                // Draw hat brim
+                ctx.fillStyle = '#FF0000'; // Red hat brim
+                ctx.fillRect(this.x - 5, this.y + 5, 60, 5);
+                
+                // Draw hat emblem (M)
+                ctx.fillStyle = '#FFFFFF'; // White M
+                ctx.font = '12px Arial';
+                ctx.fillText('M', this.x + 20, this.y);
+                
+                // Draw mustache
+                ctx.fillStyle = '#000000'; // Black mustache
+                ctx.fillRect(this.x + 15, this.y + 15, 20, 3);
+                
+                // Draw eyes
+                ctx.fillStyle = '#000000'; // Black eyes
+                ctx.beginPath();
+                ctx.arc(this.x + 18, this.y + 10, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 32, this.y + 10, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw nose
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.beginPath();
+                ctx.arc(this.x + 25, this.y + 15, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw sideburns
+                ctx.fillStyle = '#8B4513'; // Brown hair
+                ctx.fillRect(this.x + 10, this.y + 5, 5, 15);
+                ctx.fillRect(this.x + 35, this.y + 5, 5, 15);
+                
+                // Draw buttons
+                ctx.fillStyle = '#FFFF00'; // Yellow buttons
+                ctx.beginPath();
+                ctx.arc(this.x + 15, this.y + 20, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 35, this.y + 20, 2, 0, Math.PI * 2);
+                ctx.fill();
+            },
+            
+            // Draw running Mario with animation
+            drawRunningMario() {
+                // Update animation frame
+                this.frameCounter++;
+                if (this.frameCounter >= 10) { // Adjust for animation speed
+                    this.frame = (this.frame + 1) % 3; // 3 running frames
+                    this.frameCounter = 0;
+                }
+                
+                // Draw shoes with running animation
+                ctx.fillStyle = '#8B4513'; // Brown shoes
+                if (this.frame === 0) {
+                    // Normal position
+                    ctx.fillRect(this.x + 5, this.y + 60, 15, 10);
+                    ctx.fillRect(this.x + 30, this.y + 60, 15, 10);
+                } else if (this.frame === 1) {
+                    // Right leg forward
+                    ctx.fillRect(this.x + 8, this.y + 60, 15, 10);
+                    ctx.fillRect(this.x + 28, this.y + 60, 15, 10);
+                } else {
+                    // Left leg forward
+                    ctx.fillRect(this.x + 5, this.y + 60, 15, 10);
+                    ctx.fillRect(this.x + 25, this.y + 60, 15, 10);
+                }
+                
+                // Draw legs (overalls) with running animation
+                ctx.fillStyle = '#0000FF'; // Blue overalls
+                if (this.frame === 0) {
+                    // Normal position
+                    ctx.fillRect(this.x + 10, this.y + 45, 12, 20);
+                    ctx.fillRect(this.x + 28, this.y + 45, 12, 20);
+                } else if (this.frame === 1) {
+                    // Right leg forward
+                    ctx.fillRect(this.x + 13, this.y + 45, 12, 20);
+                    ctx.fillRect(this.x + 28, this.y + 45, 12, 20);
+                } else {
+                    // Left leg forward
+                    ctx.fillRect(this.x + 10, this.y + 45, 12, 20);
+                    ctx.fillRect(this.x + 25, this.y + 45, 12, 20);
+                }
+                
+                // Draw body (red shirt)
+                ctx.fillStyle = '#FF0000'; // Red shirt
+                ctx.fillRect(this.x + 5, this.y + 30, 40, 20);
+                
+                // Draw arms with running animation
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                if (this.frame === 0) {
+                    // Normal position
+                    ctx.fillRect(this.x - 5, this.y + 30, 10, 15);
+                    ctx.fillRect(this.x + 45, this.y + 30, 10, 15);
+                } else if (this.frame === 1) {
+                    // Right arm back, left arm forward
+                    ctx.fillRect(this.x - 8, this.y + 30, 10, 15);
+                    ctx.fillRect(this.x + 45, this.y + 30, 10, 15);
+                } else {
+                    // Right arm forward, left arm back
+                    ctx.fillRect(this.x - 5, this.y + 30, 10, 15);
+                    ctx.fillRect(this.x + 48, this.y + 30, 10, 15);
+                }
+                
+                // Draw gloves
+                ctx.fillStyle = '#FFFFFF'; // White gloves
+                if (this.frame === 0) {
+                    // Normal position
+                    ctx.fillRect(this.x - 5, this.y + 40, 10, 10);
+                    ctx.fillRect(this.x + 45, this.y + 40, 10, 10);
+                } else if (this.frame === 1) {
+                    // Right arm back, left arm forward
+                    ctx.fillRect(this.x - 8, this.y + 40, 10, 10);
+                    ctx.fillRect(this.x + 45, this.y + 40, 10, 10);
+                } else {
+                    // Right arm forward, left arm back
+                    ctx.fillRect(this.x - 5, this.y + 40, 10, 10);
+                    ctx.fillRect(this.x + 48, this.y + 40, 10, 10);
+                }
+                
+                // Draw overalls top
+                ctx.fillStyle = '#0000FF'; // Blue overalls
+                ctx.fillRect(this.x + 5, this.y + 40, 40, 10);
+                
+                // Draw head
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.fillRect(this.x + 10, this.y, 30, 30);
+                
+                // Draw hat
+                ctx.fillStyle = '#FF0000'; // Red hat
+                ctx.fillRect(this.x, this.y - 5, 50, 15);
+                
+                // Draw hat brim
+                ctx.fillStyle = '#FF0000'; // Red hat brim
+                ctx.fillRect(this.x - 5, this.y + 10, 60, 5);
+                
+                // Draw hat emblem (M)
+                ctx.fillStyle = '#FFFFFF'; // White M
+                ctx.font = '12px Arial';
+                ctx.fillText('M', this.x + 20, this.y + 5);
+                
+                // Draw mustache
+                ctx.fillStyle = '#000000'; // Black mustache
+                ctx.fillRect(this.x + 15, this.y + 20, 20, 3);
+                
+                // Draw eyes
+                ctx.fillStyle = '#000000'; // Black eyes
+                ctx.beginPath();
+                ctx.arc(this.x + 18, this.y + 15, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 32, this.y + 15, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw nose
+                ctx.fillStyle = '#FFDBAC'; // Skin color
+                ctx.beginPath();
+                ctx.arc(this.x + 25, this.y + 20, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw sideburns
+                ctx.fillStyle = '#8B4513'; // Brown hair
+                ctx.fillRect(this.x + 10, this.y + 10, 5, 15);
+                ctx.fillRect(this.x + 35, this.y + 10, 5, 15);
+                
+                // Draw buttons
+                ctx.fillStyle = '#FFFF00'; // Yellow buttons
+                ctx.beginPath();
+                ctx.arc(this.x + 15, this.y + 45, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 35, this.y + 45, 2, 0, Math.PI * 2);
+                ctx.fill();
+            },
+            
+            // Update Mario's position
+            update() {
+                // Apply gravity
+                if (this.isJumping) {
+                    this.dy -= this.gravity;
+                    this.y -= this.dy;
+                    
+                    // Check if landed
+                    if (this.y >= canvas.height * groundLevel - this.height) {
+                        this.y = canvas.height * groundLevel - this.height;
+                        this.dy = 0;
+                        this.isJumping = false;
+                        
+                        // Create landing particles
+                        for (let i = 0; i < 5; i++) {
+                            createParticle(this.x + this.width/2, this.y + this.height);
+                        }
+                    }
+                }
+                
+                // Draw Mario with running animation if not jumping or ducking
+                if (!this.isJumping && !this.isDucking) {
+                    this.drawRunningMario();
+                } else {
+                    this.draw();
+                }
+            },
+            
+            // Make Mario jump
+            jump() {
+                if (!this.isJumping && !this.isDucking) {
+                    this.isJumping = true;
+                    this.dy = this.jumpForce;
+                    playJumpSound();
+                    
+                    // Create jump particles
+                    for (let i = 0; i < 3; i++) {
+                        createParticle(this.x + this.width/2, this.y + this.height);
+                    }
+                }
+            },
+            
+            // High jump for up arrow
+            highJump() {
+                if (!this.isJumping && !this.isDucking) {
+                    this.isJumping = true;
+                    this.dy = this.highJumpForce;
+                    playJumpSound();
+                    
+                    // Create jump particles
+                    for (let i = 0; i < 5; i++) {
+                        createParticle(this.x + this.width/2, this.y + this.height);
+                    }
+                }
+            },
+            
+            // Duck for down arrow
+            duck() {
+                if (!this.isJumping) {
+                    this.isDucking = true;
+                    // Adjust position when ducking (much lower)
+                    this.y = canvas.height * groundLevel - this.duckHeight;
+                }
+            },
+            
+            // Stand up
+            standUp() {
+                if (this.isDucking) {
+                    this.isDucking = false;
+                    // Adjust position when standing up
+                    this.y = canvas.height * groundLevel - this.height;
+                }
+            }
+        };
+
+        // Obstacles array
+        let obstacles = [];
+
+        // Obstacle class
+        class Obstacle {
+            constructor(type) {
+                this.type = type; // 'pipe', 'bird-low', 'bird-high'
+                
+                if (type === 'pipe') {
+                    this.width = 40;
+                    this.height = 70;
+                    this.x = canvas.width;
+                    this.y = canvas.height * groundLevel - this.height;
+                    this.color = '#00C853'; // Green pipe color
+                } else if (type === 'bird-low') {
+                    this.width = 50;
+                    this.height = 30;
+                    this.x = canvas.width;
+                    // Low flying bird - positioned so Mario must duck under it
+                    this.y = canvas.height * groundLevel - 70; 
+                    this.color = '#FF5722'; // Orange bird color
+                } else if (type === 'bird-high') {
+                    this.width = 50;
+                    this.height = 30;
+                    this.x = canvas.width;
+                    // High flying bird - positioned so Mario must high jump over it
+                    this.y = canvas.height * groundLevel - 180; 
+                    this.color = '#FF5722'; // Orange bird color
+                }
+            }
+            
+            // Draw obstacle
+            draw() {
+                ctx.fillStyle = this.color;
+                
+                if (this.type === 'pipe') {
+                    // Draw pipe (green Mario-style pipe)
+                    // Pipe bottom
+                    ctx.fillRect(this.x, this.y + this.height - 20, this.width, 20);
+                    
+                    // Pipe top
+                    ctx.fillRect(this.x - 5, this.y, this.width + 10, 20);
+                    
+                    // Pipe body
+                    ctx.fillRect(this.x, this.y + 20, this.width, this.height - 40);
+                    
+                    // Pipe highlights
+                    ctx.fillStyle = '#69F0AE'; // Lighter green
+                    ctx.fillRect(this.x + 5, this.y + 25, 5, this.height - 45);
+                    ctx.fillRect(this.x + 5, this.y + 5, 5, 10);
+                } else {
+                    // Draw bird (simple bird shape)
+                    // Bird body
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    
+                    // Bird beak
+                    ctx.fillStyle = '#FFC107'; // Yellow beak
+                    ctx.fillRect(this.x + this.width, this.y + 10, 10, 10);
+                    
+                    // Bird eye
+                    ctx.fillStyle = '#000000'; // Black eye
+                    ctx.beginPath();
+                    ctx.arc(this.x + 15, this.y + 10, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Bird wing
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(this.x + 10, this.y - 5, 20, 10);
+                    
+                    // Bird tail
+                    ctx.fillRect(this.x - 10, this.y + 10, 10, 10);
+                }
+            }
+            
+            // Update obstacle position
+            update() {
+                this.x -= gameSpeed;
+                this.draw();
+            }
+            
+            // Check collision with Mario
+            collideWith(mario) {
+                // Get Mario's current dimensions
+                const marioHeight = mario.isDucking ? mario.duckHeight : mario.height;
+                const marioY = mario.isDucking ? mario.y : mario.y;
+                
+                // If invincibility powerup is active, no collision
+                if (powerupActive && powerupType === 'mushroom') {
+                    return false;
+                }
+                
+                return (
+                    mario.x < this.x + this.width &&
+                    mario.x + mario.width > this.x &&
+                    marioY < this.y + this.height &&
+                    marioY + marioHeight > this.y
+                );
+            }
+        }
+
+        // Coins array
+        let coinsArray = [];
+
+        // Coin class
+        class Coin {
+            constructor() {
+                this.width = 30;
+                this.height = 30;
+                this.x = canvas.width;
+                this.y = canvas.height * groundLevel - 100 - Math.random() * 100; // Random height
+                this.collected = false;
+                this.rotation = 0;
+            }
+            
+            // Draw coin
+            draw() {
+                if (this.collected) return;
+                
+                ctx.save();
+                ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                ctx.rotate(this.rotation);
+                
+                // Draw coin
+                ctx.fillStyle = '#FFD700'; // Gold color
+                ctx.beginPath();
+                ctx.arc(0, 0, this.width/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw coin symbol
+                ctx.fillStyle = '#B8860B'; // Darker gold
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', 0, 0);
+                
+                ctx.restore();
+                
+                // Update rotation
+                this.rotation += 0.1;
+            }
+            
+            // Update coin position
+            update() {
+                if (this.collected) return;
+                
+                this.x -= gameSpeed;
+                this.draw();
+            }
+            
+            // Check collection by Mario
+            checkCollection(mario) {
+                if (this.collected) return false;
+                
+                // Get Mario's current dimensions
+                const marioHeight = mario.isDucking ? mario.duckHeight : mario.height;
+                const marioY = mario.isDucking ? mario.y : mario.y;
+                
+                const collected = (
+                    mario.x < this.x + this.width &&
+                    mario.x + mario.width > this.x &&
+                    marioY < this.y + this.height &&
+                    marioY + marioHeight > this.y
+                );
+                
+                if (collected) {
+                    this.collected = true;
+                    coins++;
+                    coinsDisplay.textContent = `Coins: ${coins}`;
+                    playCoinSound();
+                    
+                    // Create coin collection particles
+                    for (let i = 0; i < 10; i++) {
+                        createParticle(this.x + this.width/2, this.y + this.height/2, '#FFD700');
+                    }
+                }
+                
+                return collected;
+            }
+        }
+
+        // Powerups array
+        let powerupsArray = [];
+
+        // Powerup class
+        class Powerup {
+            constructor(type) {
+                this.type = type; // 'mushroom', 'star'
+                this.width = 30;
+                this.height = 30;
+                this.x = canvas.width;
+                this.y = canvas.height * groundLevel - 100 - Math.random() * 100; // Random height
+                this.collected = false;
+                this.bounce = 0;
+                this.bounceDirection = 1;
+            }
+            
+            // Draw powerup
+            draw() {
+                if (this.collected) return;
+                
+                // Bounce animation
+                this.bounce += 0.1 * this.bounceDirection;
+                if (this.bounce > 1 || this.bounce < -1) {
+                    this.bounceDirection *= -1;
+                }
+                
+                if (this.type === 'mushroom') {
+                    // Draw mushroom
+                    ctx.fillStyle = '#FF0000'; // Red mushroom cap
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width/2, this.y + this.height/2 + this.bounce, this.width/2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw mushroom spots
+                    ctx.fillStyle = '#FFFFFF'; // White spots
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width/2 - 5, this.y + this.height/2 - 5 + this.bounce, 4, 0, Math.PI * 2);
+                    ctx.arc(this.x + this.width/2 + 5, this.y + this.height/2 + 5 + this.bounce, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw mushroom stem
+                    ctx.fillStyle = '#FFFFFF'; // White stem
+                    ctx.fillRect(this.x + this.width/2 - 5, this.y + this.height/2 + this.bounce, 10, 10);
+                } else if (this.type === 'star') {
+                    // Draw star
+                    ctx.fillStyle = '#FFFF00'; // Yellow star
+                    ctx.save();
+                    ctx.translate(this.x + this.width/2, this.y + this.height/2 + this.bounce);
+                    
+                    // Draw star shape
+                    ctx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i * 2 * Math.PI / 5) - Math.PI / 2;
+                        const x = Math.cos(angle) * (this.width/2);
+                        const y = Math.sin(angle) * (this.height/2);
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+            }
+            
+            // Update powerup position
+            update() {
+                if (this.collected) return;
+                
+                this.x -= gameSpeed;
+                this.draw();
+            }
+            
+            // Check collection by Mario
+            checkCollection(mario) {
+                if (this.collected) return false;
+                
+                // Get Mario's current dimensions
+                const marioHeight = mario.isDucking ? mario.duckHeight : mario.height;
+                const marioY = mario.isDucking ? mario.y : mario.y;
+                
+                const collected = (
+                    mario.x < this.x + this.width &&
+                    mario.x + mario.width > this.x &&
+                    marioY < this.y + this.height &&
+                    marioY + marioHeight > this.y
+                );
+                
+                if (collected) {
+                    this.collected = true;
+                    activatePowerup(this.type);
+                    playPowerupSound();
+                    
+                    // Create powerup collection particles
+                    for (let i = 0; i < 15; i++) {
+                        createParticle(this.x + this.width/2, this.y + this.height/2, this.type === 'mushroom' ? '#FF0000' : '#FFFF00');
+                    }
+                }
+                
+                return collected;
+            }
+        }
+
+        // Activate powerup
+        function activatePowerup(type) {
+            powerupActive = true;
+            powerupType = type;
+            powerupTimer = powerupDuration;
+            
+            // Update powerup display
+            powerupDisplay.textContent = `Powerup: ${type === 'mushroom' ? 'Invincibility' : 'Speed Boost'}`;
+            powerupDisplay.style.display = 'block';
+            powerupIndicator.style.display = 'block';
+            powerupIndicator.style.backgroundColor = type === 'mushroom' ? '#FF0000' : '#FFFF00';
+            
+            // Apply powerup effects
+            if (type === 'star') {
+                // Speed boost
+                gameSpeed *= 1.5;
+                scoreMultiplier *= 2;
+            }
+        }
+
+        // Deactivate powerup
+        function deactivatePowerup() {
+            powerupActive = false;
+            powerupType = null;
+            powerupDisplay.style.display = 'none';
+            powerupIndicator.style.display = 'none';
+            
+            // Remove powerup effects
+            if (powerupType === 'star') {
+                // Reset speed and multiplier
+                updateDifficulty(); // This will reset gameSpeed and scoreMultiplier based on current level
+            }
+        }
+
+        // Create new powerup
+        function createPowerup() {
+            const powerupTypes = ['mushroom', 'star'];
+            const randomType = powerupTypes[Math.floor(Math.random() * powerupTypes.length)];
+            powerupsArray.push(new Powerup(randomType));
+        }
+
+        // Draw background elements
+        function drawBackground() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Determine if it's night time
+            const scoreCycle = Math.floor(score / 10);
+            const isNight = scoreCycle >= 2 && scoreCycle % 2 === 0;
+            
+            // Update day/night transition for smooth effect
+            if (isNight !== lastDayNightState) {
+                dayNightTransition = 0;
+                lastDayNightState = isNight;
+            }
+            
+            // Increment transition value (0 to 1)
+            if (dayNightTransition < 1) {
+                dayNightTransition += 0.02;
+                if (dayNightTransition > 1) dayNightTransition = 1;
+            }
+            
+            // Draw sky gradient with smooth transition
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height * groundLevel);
+            
+            if (isNight) {
+                // Night colors
+                const topColor = interpolateColor('#87CEEB', '#0a1929', dayNightTransition);
+                const bottomColor = interpolateColor('#B0E2FF', '#1a237e', dayNightTransition);
+                gradient.addColorStop(0, topColor);
+                gradient.addColorStop(1, bottomColor);
+            } else {
+                // Day colors
+                const topColor = interpolateColor('#0a1929', '#87CEEB', dayNightTransition);
+                const bottomColor = interpolateColor('#1a237e', '#B0E2FF', dayNightTransition);
+                gradient.addColorStop(0, topColor);
+                gradient.addColorStop(1, bottomColor);
+            }
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height * groundLevel);
+            
+            // Draw stars at night with smooth transition
+            if (isNight || dayNightTransition > 0) {
+                const starOpacity = isNight ? dayNightTransition : 1 - dayNightTransition;
+                for (let i = 0; i < stars.length; i++) {
+                    const star = stars[i];
+                    // Make stars twinkle
+                    star.brightness += star.twinkleSpeed;
+                    if (star.brightness > 1 || star.brightness < 0.3) {
+                        star.twinkleSpeed = -star.twinkleSpeed;
+                    }
+                    
+                    ctx.fillStyle = `rgba(255, 255, 255, ${star.brightness * starOpacity})`;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Draw clouds
+            for (let i = 0; i < clouds.length; i++) {
+                const cloud = clouds[i];
+                let cloudColor;
+                
+                if (isNight) {
+                    cloudColor = `rgba(200, 200, 200, ${0.8 * (1 - dayNightTransition * 0.7)})`;
+                } else {
+                    cloudColor = `rgba(255, 255, 255, ${0.3 + dayNightTransition * 0.5})`;
+                }
+                
+                ctx.fillStyle = cloudColor;
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.height / 2, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.25, cloud.y - cloud.height * 0.25, cloud.height * 0.6, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.5, cloud.y, cloud.height / 2, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.75, cloud.y - cloud.height * 0.25, cloud.height * 0.6, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width, cloud.y, cloud.height / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Update cloud position
+                cloud.x -= cloud.speed;
+                if (cloud.x + cloud.width < 0) {
+                    cloud.x = canvas.width;
+                    cloud.y = Math.random() * (canvas.height * 0.4);
+                }
+            }
+            
+            // Draw ground
+            let groundColor;
+            if (isNight) {
+                groundColor = interpolateColor('#535353', '#263238', dayNightTransition);
+            } else {
+                groundColor = interpolateColor('#263238', '#535353', dayNightTransition);
+            }
+            ctx.fillStyle = groundColor;
+            ctx.fillRect(0, canvas.height * groundLevel, canvas.width, canvas.height * (1 - groundLevel));
+            
+            // Draw ground line
+            let groundLineColor;
+            if (isNight) {
+                groundLineColor = interpolateColor('#535353', '#37474f', dayNightTransition);
+            } else {
+                groundLineColor = interpolateColor('#37474f', '#535353', dayNightTransition);
+            }
+            ctx.fillStyle = groundLineColor;
+            ctx.fillRect(0, canvas.height * groundLevel, canvas.width, 5);
+            
+            // Draw moving ground pattern
+            let patternColor;
+            if (isNight) {
+                patternColor = interpolateColor('#535353', '#455a64', dayNightTransition);
+            } else {
+                patternColor = interpolateColor('#455a64', '#535353', dayNightTransition);
+            }
+            ctx.fillStyle = patternColor;
+            const groundPatternHeight = 10;
+            const groundPatternWidth = 30;
+            const groundPatternSpacing = 20;
+            
+            for (let x = -groundPatternWidth + (groundPosition % (groundPatternWidth + groundPatternSpacing)); x < canvas.width; x += groundPatternWidth + groundPatternSpacing) {
+                ctx.fillRect(x, canvas.height * groundLevel + 5, groundPatternWidth, groundPatternHeight);
+            }
+            
+            // Draw particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                ctx.fillStyle = particle.color;
+                ctx.globalAlpha = particle.life / 50;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                
+                // Update particle
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vy += 0.1; // Gravity
+                particle.life--;
+                
+                // Remove dead particles
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // Helper function to interpolate between two colors
+        function interpolateColor(color1, color2, factor) {
+            // Convert hex to RGB
+            const c1 = parseInt(color1.substring(1), 16);
+            const r1 = (c1 >> 16) & 0xff;
+            const g1 = (c1 >> 8) & 0xff;
+            const b1 = c1 & 0xff;
+            
+            const c2 = parseInt(color2.substring(1), 16);
+            const r2 = (c2 >> 16) & 0xff;
+            const g2 = (c2 >> 8) & 0xff;
+            const b2 = c2 & 0xff;
+            
+            // Interpolate
+            const r = Math.round(r1 + (r2 - r1) * factor);
+            const g = Math.round(g1 + (g2 - g1) * factor);
+            const b = Math.round(b1 + (b2 - b1) * factor);
+            
+            // Convert back to hex
+            return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+        }
+
+        // Create new obstacles
+        function createObstacle() {
+            // Randomly choose between pipe, low bird, and high bird
+            const obstacleTypes = ['pipe', 'bird-low', 'bird-high'];
+            const randomType = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+            obstacles.push(new Obstacle(randomType));
+        }
+
+        // Create new coin
+        function createCoin() {
+            coinsArray.push(new Coin());
+        }
+
+        // Update difficulty based on score
+        function updateDifficulty() {
+            // Find the highest difficulty level the player has reached
+            for (let i = difficultyLevels.length - 1; i >= 0; i--) {
+                if (score >= difficultyLevels[i].scoreThreshold) {
+                    const newLevel = difficultyLevels[i];
+                    
+                    // Update game speed and frequency if level changed
+                    if (currentLevel !== newLevel.name) {
+                        gameSpeed = newLevel.speed;
+                        obstacleFrequency = newLevel.frequency;
+                        scoreMultiplier = newLevel.multiplier;
+                        currentLevel = newLevel.name;
+                        
+                        // Show level transition animation
+                        if (lastLevel !== currentLevel) {
+                            showLevelTransition(currentLevel);
+                            lastLevel = currentLevel;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Show level transition animation
+        function showLevelTransition(levelName) {
+            levelTransition.textContent = `Level: ${levelName}!`;
+            levelTransition.style.display = 'block';
+            
+            // Set color based on level
+            switch(levelName) {
+                case 'Easy':
+                    levelTransition.style.color = '#4CAF50';
+                    break;
+                case 'Medium':
+                    levelTransition.style.color = '#FFC107';
+                    break;
+                case 'Hard':
+                    levelTransition.style.color = '#FF9800';
+                    break;
+                case 'Extreme':
+                    levelTransition.style.color = '#F44336';
+                    break;
+            }
+            
+            // Hide after animation completes
+            setTimeout(() => {
+                levelTransition.style.display = 'none';
+            }, 2000);
+        }
+
+        // Update game state
+        function update() {
+            if (gamePaused) return;
+            
+            frames++;
+            
+            // Update ground position for moving effect
+            groundPosition -= gameSpeed;
+            
+            // Draw background
+            drawBackground();
+            
+            // Update and draw Mario
+            mario.update();
+            
+            // Create new obstacles based on frequency
+            if (frames % obstacleFrequency === 0) {
+                createObstacle();
+            }
+            
+            // Create new coins based on frequency
+            if (frames % coinFrequency === 0) {
+                createCoin();
+            }
+            
+            // Create new powerups based on frequency
+            if (frames % powerupFrequency === 0) {
+                createPowerup();
+            }
+            
+            // Update powerup timer
+            if (powerupActive) {
+                powerupTimer--;
+                if (powerupTimer <= 0) {
+                    deactivatePowerup();
+                }
+            }
+            
+            // Update and draw obstacles
+            for (let i = 0; i < obstacles.length; i++) {
+                obstacles[i].update();
+                
+                // Check for collisions
+                if (obstacles[i].collideWith(mario)) {
+                    gameOver();
+                    return;
+                }
+                
+                // Remove obstacles that are off screen
+                if (obstacles[i].x + obstacles[i].width < 0) {
+                    obstacles.splice(i, 1);
+                    i--;
+                    
+                    // Increase score when obstacle passes (with multiplier)
+                    score += scoreMultiplier;
+                    scoreDisplay.textContent = `Score: ${Math.floor(score)}`;
+                    
+                    // Play sound when score reaches 100
+                    if (score >= 100 && !score100SoundPlayed) {
+                        playScore100Sound();
+                        score100SoundPlayed = true;
+                    }
+                    
+                    // Update difficulty based on new score
+                    updateDifficulty();
+                }
+            }
+            
+            // Update and draw coins
+            for (let i = 0; i < coinsArray.length; i++) {
+                coinsArray[i].update();
+                
+                // Check for collection
+                coinsArray[i].checkCollection(mario);
+                
+                // Remove coins that are off screen or collected
+                if (coinsArray[i].x + coinsArray[i].width < 0 || coinsArray[i].collected) {
+                    coinsArray.splice(i, 1);
+                    i--;
+                }
+            }
+            
+            // Update and draw powerups
+            for (let i = 0; i < powerupsArray.length; i++) {
+                powerupsArray[i].update();
+                
+                // Check for collection
+                powerupsArray[i].checkCollection(mario);
+                
+                // Remove powerups that are off screen or collected
+                if (powerupsArray[i].x + powerupsArray[i].width < 0 || powerupsArray[i].collected) {
+                    powerupsArray.splice(i, 1);
+                    i--;
+                }
+            }
+            
+            // Continue game loop if active
+            if (gameActive) {
+                requestAnimationFrame(update);
+            }
+        }
+
+        // Game over function
+        function gameOver() {
+            gameActive = false;
+            playGameOverSound();
+            finalScoreDisplay.textContent = Math.floor(score);
+            finalCoinsDisplay.textContent = coins;
+            finalHighscoreDisplay.textContent = highScore;
+            gameOverScreen.style.display = 'flex';
+            
+            // Update high score if current score is higher
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('marioHighScore', highScore);
+                highscoreDisplay.textContent = `High Score: ${Math.floor(highScore)}`;
+            }
+        }
+
+        // Start game function
+        function startGame() {
+            // Reset game state
+            gameActive = true;
+            gamePaused = false;
+            score = 0;
+            coins = 0;
+            frames = 0;
+            groundPosition = 0;
+            obstacles = [];
+            coinsArray = [];
+            powerupsArray = [];
+            particles = [];
+            currentLevel = 'easy';
+            lastLevel = null;
+            dayNightTransition = 0;
+            lastDayNightState = false;
+            score100SoundPlayed = false; // Reset the score 100 sound flag
+            powerupActive = false;
+            powerupType = null;
+            powerupTimer = 0;
+            scoreMultiplier = 1;
+            
+            // Set initial difficulty
+            gameSpeed = difficultyLevels[0].speed;
+            obstacleFrequency = difficultyLevels[0].frequency;
+            scoreMultiplier = difficultyLevels[0].multiplier;
+            
+            // Initialize background
+            initBackground();
+            
+            // Initialize Mario's position
+            mario.init();
+            mario.isJumping = false;
+            mario.isDucking = false;
+            mario.dy = 0;
+            mario.frame = 0;
+            mario.frameCounter = 0;
+            
+            // Update displays
+            scoreDisplay.textContent = `Score: ${score}`;
+            coinsDisplay.textContent = `Coins: ${coins}`;
+            levelDisplay.textContent = `Level: ${currentLevel}`;
+            
+            // Hide start screen
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            powerupDisplay.style.display = 'none';
+            powerupIndicator.style.display = 'none';
+            
+            // Show game elements
+            scoreDisplay.style.display = 'block';
+            highscoreDisplay.style.display = 'block';
+            coinsDisplay.style.display = 'block';
+            levelDisplay.style.display = 'block';
+            pauseBtn.style.display = 'block';
+            
+            // Start game loop
+            update();
+        }
+
+        // Restart game function
+        function restartGame() {
+            startGame();
+        }
+
+        // Toggle pause function
+        function togglePause() {
+            if (!gameActive) return;
+            
+            gamePaused = !gamePaused;
+            pauseBtn.textContent = gamePaused ? 'RESUME' : 'PAUSE';
+            
+            if (!gamePaused) {
+                update();
+            }
+        }
+
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            // Space bar to start game or jump
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!gameActive && startScreen.style.display !== 'none') {
+                    startGame();
+                } else if (!gameActive && gameOverScreen.style.display !== 'none') {
+                    restartGame();
+                } else if (gameActive && !gamePaused) {
+                    mario.jump();
+                }
+            }
+            
+            if (!gameActive || gamePaused) {
+                // Allow pause/unpause even when game is paused
+                if (e.code === 'KeyP') {
+                    e.preventDefault();
+                    togglePause();
+                }
+                return;
+            }
+            
+            // Up arrow for high jump
+            if (e.code === 'ArrowUp') {
+                e.preventDefault();
+                mario.highJump();
+            }
+            
+            // Down arrow for ducking
+            if (e.code === 'ArrowDown') {
+                e.preventDefault();
+                mario.duck();
+            }
+            
+            // P key for pause
+            if (e.code === 'KeyP') {
+                e.preventDefault();
+                togglePause();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (!gameActive || gamePaused) return;
+            
+            // Release down arrow to stand up
+            if (e.code === 'ArrowDown') {
+                e.preventDefault();
+                mario.standUp();
+            }
+        });
+
+        // Button event listeners
+        restartBtn.addEventListener('click', restartGame);
+        pauseBtn.addEventListener('click', togglePause);
+
+        // Prevent default behavior for arrow keys and space
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'KeyP') {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
